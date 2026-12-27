@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Créez votre compte MediLink Maroc, patient ou médecin.">
+<title>Inscription — MediLink Maroc</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Mulish:wght@600;700;800&family=Radio+Canada+Big:wght@400;500;600;700&family=Red+Hat+Mono:wght@500;600&display=swap" rel="stylesheet">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2222%22 fill=%22%2300429d%22/><text x=%2250%22 y=%2268%22 font-size=%2262%22 text-anchor=%22middle%22 fill=%22white%22 font-family=%22Arial%22 font-weight=%22bold%22>+</text></svg>">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body class="page-shell">
+<header class="sub-header">
+  <a class="brand" href="index.html"><span class="brand-mark">✚</span>MediLink<span class="brand-country">Maroc</span></a>
+  <a class="back-link" href="index.html">Retour à l'accueil</a>
+</header>
+<main class="auth-wrap">
+  <section class="auth-card" aria-label="Inscription">
+    <h1>Bienvenue sur MediLink</h1>
+    <p class="auth-sub">Accédez à votre espace Patient ou Médecin partout au Maroc</p>
+    <div class="auth-tabs" role="tablist">
+      <a href="login.html">Connexion</a>
+      <a href="register.html" class="active" aria-current="page">Créer un compte</a>
+    </div>
+    <div class="field" style="margin-bottom:16px">
+      <label id="role-label">Type de compte</label>
+      <div class="role-picker" role="radiogroup" aria-labelledby="role-label">
+        <button type="button" class="role-option selected" data-role="patient" aria-pressed="true">👤 Patient</button>
+        <button type="button" class="role-option" data-role="doctor" aria-pressed="false">🩺 Médecin</button>
+      </div>
+      <select id="role" class="sr-only" aria-hidden="true" tabindex="-1"><option value="patient">Patient</option><option value="doctor">Médecin</option></select>
+    </div>
+    <form id="register-form" novalidate>
+      <div class="field" style="margin-bottom:14px"><label for="name">Nom complet</label><input id="name" required autocomplete="name" placeholder="Votre nom et prénom"></div>
+      <div class="field" style="margin-bottom:14px"><label for="email">Adresse email</label><input id="email" type="email" required autocomplete="email" placeholder="vous@medilink.ma"></div>
+      <div class="field" style="margin-bottom:14px"><label for="phone">Téléphone</label><input id="phone" type="tel" required autocomplete="tel" placeholder="06 00 00 00 00"></div>
+      <div class="field" id="specialty-wrap" style="display:none;margin-bottom:14px"><label for="specialty">Spécialité</label><select id="specialty"><option>Dentiste</option><option>Dermatologue</option><option>Cardiologue</option><option>Ophtalmologue</option><option>Pédiatre</option><option>Médecin généraliste</option></select></div>
+      <div class="field" id="address-wrap" style="display:none;margin-bottom:14px"><label for="address">Adresse du cabinet</label><input id="address" autocomplete="street-address" placeholder="Adresse, ville"></div>
+      <div class="field" style="margin-bottom:20px"><label for="password">Mot de passe</label><input id="password" type="password" required minlength="4" autocomplete="new-password" placeholder="Minimum 4 caractères (démo)"></div>
+      <button class="btn btn-primary btn-block" type="submit" id="register-submit">Créer mon compte</button>
+      <div id="form-error" class="form-error" role="alert" hidden></div>
+    </form>
+    <p class="form-footer">Déjà inscrit ? <a href="login.html">Se connecter</a></p>
+  </section>
+</main>
+<script src="js/utils.js"></script>
+<script src="js/auth.js"></script><script src="js/assistant.js"></script>
+</body>
+</html>

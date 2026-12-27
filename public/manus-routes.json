@@ -1,0 +1,17 @@
+{
+  "routes": [
+    {"path":"/","title":"Accueil"},
+    {"path":"/index.html","title":"Accueil"},
+    {"path":"/doctors.html","title":"Trouver un médecin"},
+    {"path":"/doctor.html","title":"Profil médecin"},
+    {"path":"/login.html","title":"Connexion"},
+    {"path":"/register.html","title":"Créer un compte"},
+    {"path":"/patient/dashboard.html","title":"Espace patient"},
+    {"path":"/patient/appointments.html","title":"Rendez-vous patient"},
+    {"path":"/patient/waiting-list.html","title":"Liste d'attente"},
+    {"path":"/doctor/dashboard.html","title":"Espace médecin"},
+    {"path":"/doctor/calendar.html","title":"Calendrier médecin"},
+    {"path":"/doctor/patients.html","title":"Patients médecin"},
+    {"path":"/doctor/availability.html","title":"Disponibilités médecin"}
+  ]
+}

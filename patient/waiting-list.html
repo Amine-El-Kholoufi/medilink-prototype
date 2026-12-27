@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Rejoignez la liste d'attente d'un médecin et soyez alerté dès qu'un créneau se libère.">
+<title>Liste d'attente — MediLink Maroc</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Mulish:wght@600;700;800&family=Radio+Canada+Big:wght@400;500;600;700&family=Red+Hat+Mono:wght@500;600&display=swap" rel="stylesheet">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2222%22 fill=%22%2300429d%22/><text x=%2250%22 y=%2268%22 font-size=%2262%22 text-anchor=%22middle%22 fill=%22white%22 font-family=%22Arial%22 font-weight=%22bold%22>+</text></svg>">
+<link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+<div class="app-shell">
+  <aside class="sidebar" id="sidebar" aria-label="Menu patient">
+    <a class="brand" href="../index.html"><span class="brand-mark">✚</span>MediLink</a>
+    <a class="side-link" href="dashboard.html"><span class="side-icon">▦</span>Prochaines visites</a>
+    <a class="side-link" href="appointments.html"><span class="side-icon">◷</span>Historique &amp; annulées</a>
+    <a class="side-link active" href="waiting-list.html"><span class="side-icon">⌛</span>Liste d'attente<span class="side-badge" id="side-wait-count" hidden>0</span></a>
+    <a class="side-link" href="appointments.html"><span class="side-icon">🔔</span>Notifications</a>
+    <a class="side-link" href="../doctors.html"><span class="side-icon">⌕</span>Trouver un médecin</a>
+    <div class="side-user">
+      <span class="side-avatar" id="side-avatar">—</span>
+      <span><b id="side-name">Patient</b><small id="side-role">Patient · Maroc</small></span>
+      <button type="button" class="logout-link" data-logout>Déconnexion</button>
+    </div>
+  </aside>
+  <div class="app-main">
+    <header class="app-topbar">
+      <h1><button type="button" class="btn btn-outline btn-small mobile-bar" data-menu-toggle aria-label="Ouvrir le menu">☰</button> Liste d'attente</h1>
+      <div class="topbar-actions"><a class="btn btn-primary btn-small" href="../doctors.html">+ Nouvelle réservation</a></div>
+    </header>
+    <main class="app-content">
+      <p class="page-subtitle">Inscrivez-vous pour être informé dès qu'un créneau plus tôt se libère chez le médecin.</p>
+      <div class="panel" style="max-width:760px">
+        <form id="wait-form" class="form-grid">
+          <div class="field"><label for="wait-doctor">Médecin</label><select id="wait-doctor"></select></div>
+          <div class="field"><label for="wait-date">Date souhaitée</label><input type="date" id="wait-date" required></div>
+          <div class="field full"><button class="btn btn-primary" type="submit">Rejoindre la liste d'attente →</button></div>
+        </form>
+        <div id="wait-result" style="margin-top:18px"></div>
+        <div id="my-waitlist" style="margin-top:10px"></div>
+      </div>
+    </main>
+  </div>
+</div>
+<script src="../js/utils.js"></script>
+<script src="../js/data.js"></script>
+<script src="../js/patient.js"></script>
+<script src="../js/sidebar.js"></script>
+<script src="../js/assistant.js"></script>
+</body>
+</html>

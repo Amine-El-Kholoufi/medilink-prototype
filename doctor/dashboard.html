@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Votre espace médecin MediLink Maroc : calendrier, patients et disponibilités.">
+<title>Espace Médecin — MediLink Maroc</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Mulish:wght@600;700;800&family=Radio+Canada+Big:wght@400;500;600;700&family=Red+Hat+Mono:wght@500;600&display=swap" rel="stylesheet">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2222%22 fill=%22%2300429d%22/><text x=%2250%22 y=%2268%22 font-size=%2262%22 text-anchor=%22middle%22 fill=%22white%22 font-family=%22Arial%22 font-weight=%22bold%22>+</text></svg>">
+<link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+<div class="app-shell">
+  <aside class="sidebar" id="sidebar" aria-label="Menu médecin">
+    <a class="brand" href="../index.html"><span class="brand-mark">✚</span>MediLink Pro</a>
+    <a class="side-link active" href="dashboard.html"><span class="side-icon">▦</span>Aperçu &amp; calendrier</a>
+    <a class="side-link" href="patients.html"><span class="side-icon">👥</span>Gestion des patients</a>
+    <a class="side-link" href="availability.html"><span class="side-icon">◷</span>Disponibilités</a>
+    <a class="side-link" href="calendar.html"><span class="side-icon">🔔</span>Notifications<span class="side-badge blue" id="side-notif-count" hidden>0</span></a>
+    <div class="side-user">
+      <span class="side-avatar" id="side-avatar">—</span>
+      <span><b id="side-name">Médecin</b><small id="side-role">Médecin · Maroc</small></span>
+      <button type="button" class="logout-link" data-logout>Déconnexion</button>
+    </div>
+  </aside>
+  <div class="app-main">
+    <header class="app-topbar">
+      <h1><button type="button" class="btn btn-outline btn-small mobile-bar" data-menu-toggle aria-label="Ouvrir le menu">☰</button> <span id="doctor-welcome">Tableau de bord du cabinet</span></h1>
+      <div class="topbar-actions">
+        <span class="pill-ok"><span class="dot"></span>Réservations en ligne acceptées</span>
+        <a class="btn btn-outline btn-small" href="../doctor.html" id="public-profile-link">Voir le profil public</a>
+      </div>
+    </header>
+    <main class="app-content">
+      <div class="stat-grid">
+        <div class="stat-card"><div class="stat-head"><span>Visites actives</span><span class="stat-icon">▦</span></div><strong id="doc-active">0</strong><span class="stat-sub green" id="doc-active-sub">—</span></div>
+        <div class="stat-card"><div class="stat-head"><span>Annulations</span><span class="stat-icon amber">✕</span></div><strong id="doc-cancel">0</strong><span class="stat-sub">Total enregistré</span></div>
+        <div class="stat-card"><div class="stat-head"><span>Patients</span><span class="stat-icon green">👥</span></div><strong id="doc-patients">0</strong><span class="stat-sub">Patients uniques</span></div>
+        <div class="stat-card"><div class="stat-head"><span>Note patients</span><span class="stat-icon amber">★</span></div><strong id="doc-rating">—</strong><span class="stat-sub" id="doc-rating-sub">Avis vérifiés</span></div>
+      </div>
+      <div class="two-col">
+        <section>
+          <h2 class="section-title">Calendrier des rendez-vous</h2>
+          <div id="doctor-calendar"></div>
+        </section>
+        <aside class="panel">
+          <h2>Liste d'attente</h2>
+          <div id="doctor-waitlist"></div>
+          <hr style="border:0;border-top:1px solid var(--line-soft);margin:18px 0">
+          <h2>Notifications</h2>
+          <div id="doctor-notifications"></div>
+        </aside>
+      </div>
+    </main>
+  </div>
+</div>
+<script src="../js/utils.js"></script>
+<script src="../js/data.js"></script>
+<script src="../js/doctor.js"></script>
+<script src="../js/sidebar.js"></script>
+<script src="../js/assistant.js"></script>
+</body>
+</html>
