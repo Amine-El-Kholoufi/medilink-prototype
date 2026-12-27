@@ -20,10 +20,11 @@
   <section class="auth-card" aria-label="Connexion">
     <h1>Bienvenue sur MediLink</h1>
     <p class="auth-sub">Accédez à votre espace Patient ou Médecin partout au Maroc</p>
-    <div class="auth-tabs" role="tablist">
+    <nav class="auth-tabs" aria-label="Authentification">
       <a href="login.html" class="active" aria-current="page">Connexion</a>
       <a href="register.html">Créer un compte</a>
-    </div>
+    </nav>
+    <div id="auth-session-notice" class="auth-session-notice" role="status" hidden></div>
     <form id="login-form" novalidate>
       <div class="field" style="margin-bottom:16px">
         <label for="email">Adresse email</label>
@@ -32,10 +33,11 @@
       <div class="field" style="margin-bottom:20px">
         <div style="display:flex;justify-content:space-between;align-items:baseline">
           <label for="password">Mot de passe</label>
-          <a class="forgot-link" href="register.html">Mot de passe oublié ?</a>
+          <button type="button" class="forgot-link" id="forgot-password-btn">Mot de passe oublié ?</button>
         </div>
         <input id="password" type="password" required autocomplete="current-password" placeholder="••••••••">
       </div>
+      <div id="login-info" class="notice" role="status" hidden></div>
       <button class="btn btn-primary btn-block" type="submit" id="login-submit">Se connecter</button>
       <div id="form-error" class="form-error" role="alert" hidden></div>
     </form>

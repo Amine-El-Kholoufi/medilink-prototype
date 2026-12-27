@@ -1,11 +1,16 @@
 /* MediLink — profil médecin et réservation */
 document.addEventListener("DOMContentLoaded", function () {
-  var id = Number(new URLSearchParams(location.search).get("id"));
+  var params = new URLSearchParams(location.search);
+  var id = Number(params.get("id"));
+  var preselectedTime = params.get("time") || "";
+  var preselectedDate = params.get("date") || "";
   var all = getDoctors();
   var doctor = all.find(function (item) { return Number(item.id) === id; });
   var profile = document.getElementById("doctor-profile");
   var detailsEl = document.getElementById("doctor-details");
+  var reviewsPanel = document.getElementById("reviews-panel");
   var reviewsEl = document.getElementById("doctor-reviews");
+  var bookingPanel = document.getElementById("booking-panel");
   var breadcrumb = document.getElementById("breadcrumb-name");
   var feeEl = document.getElementById("booking-fee");
   var dateInput = document.getElementById("booking-date");
@@ -15,7 +20,9 @@ document.addEventListener("DOMContentLoaded", function () {
   var soonestBtn = document.getElementById("soonest-btn");
   var soonestStatus = document.getElementById("soonest-status");
   var availabilityStatus = document.getElementById("booking-availability-status");
+  var feedbackEl = document.getElementById("booking-feedback");
   var reasonInput = document.getElementById("booking-reason");
+  var typeOptions = Array.from(document.querySelectorAll(".type-option"));
   var selected = "";
   var consultType = "Cabinet";
 
@@ -26,23 +33,75 @@ document.addEventListener("DOMContentLoaded", function () {
     }).join("");
   }
   function serviceTags(items) { return (Array.isArray(items) ? items : []).map(function (item) { return '<span class="service-tag">' + ML.esc(item) + '</span>'; }).join(""); }
+  function setFeedback(message, isHtml) {
+    if (!feedbackEl) return;
+    if (!message) {
+      feedbackEl.hidden = true;
+      feedbackEl.textContent = "";
+      return;
+    }
+    if (isHtml) feedbackEl.innerHTML = message;
+    else feedbackEl.textContent = message;
+    feedbackEl.hidden = false;
+  }
 
   if (!doctor) {
-    if (profile) profile.innerHTML = '<div class="empty-state">Ce profil médecin est introuvable. <a href="doctors.html">Retourner à la recherche</a></div>';
-    if (btn) btn.disabled = true;
-    if (waitBtn) waitBtn.disabled = true;
+    if (breadcrumb) breadcrumb.textContent = "Médecin introuvable";
+    if (profile) profile.innerHTML = '<div class="empty-state">Ce profil médecin est introuvable. <a href="doctors.html" style="color:var(--primary);font-weight:600;text-decoration:underline">Retourner à la recherche</a></div>';
+    if (detailsEl) detailsEl.hidden = true;
+    if (reviewsPanel) reviewsPanel.hidden = true;
+    if (bookingPanel) {
+      bookingPanel.hidden = true;
+    } else {
+      if (btn) btn.disabled = true;
+      if (waitBtn) waitBtn.disabled = true;
+      if (soonestBtn) soonestBtn.disabled = true;
+      if (dateInput) dateInput.disabled = true;
+      if (reasonInput) reasonInput.disabled = true;
+      typeOptions.forEach(function (option) { option.disabled = true; });
+    }
     return;
   }
 
-  dateInput.min = ML.todayISO();
-  dateInput.value = DEMO_DATE;
+  if (!dateInput || !slotsEl || !btn || !profile) return;
+
+  var supportedModes = Array.isArray(doctor.consultationModes) && doctor.consultationModes.length ? doctor.consultationModes : ["Cabinet"];
+  function selectMode(mode) {
+    consultType = mode;
+    typeOptions.forEach(function (item) {
+      var active = item.dataset.type === mode;
+      item.classList.toggle("selected", active);
+      item.setAttribute("aria-checked", active ? "true" : "false");
+    });
+  }
+  typeOptions.forEach(function (option) {
+    var mode = option.dataset.type || "Cabinet";
+    var allowed = supportedModes.indexOf(mode) !== -1;
+    option.disabled = !allowed;
+    option.title = allowed ? "" : "Non proposé par ce médecin";
+    option.addEventListener("click", function () {
+      if (option.disabled) return;
+      selectMode(mode);
+    });
+  });
+  selectMode(supportedModes.indexOf("Cabinet") !== -1 ? "Cabinet" : supportedModes[0]);
+
+  var today = ML.todayISO();
+  dateInput.min = today;
+  dateInput.value = (ML.isValidDateISO(preselectedDate) && preselectedDate >= today) ? preselectedDate : DEMO_DATE;
   if (breadcrumb) breadcrumb.textContent = doctor.name;
+  document.title = doctor.name + " — MediLink Maroc";
   if (feeEl) feeEl.textContent = doctor.price + " MAD";
-  profile.innerHTML = '<div class="profile-head">' + doctorAvatarHTML(doctor, "profile-photo") + "<div><h2>" + ML.esc(doctor.name) + ' <span class="tag">✔ Vérifié CNOM</span></h2><p class="spec">' + ML.esc(doctor.specialty) + '</p><p class="stars">★ ' + ML.esc(doctor.rating) + ' <span class="reviews">(' + ML.esc(doctor.reviews) + ' avis vérifiés)</span></p><p class="addr">⌖ ' + ML.esc(doctor.address) + "</p></div></div>" + '<p class="profile-description">' + ML.esc(doctor.description) + "</p>" + '<div class="info-row"><div class="info-item"><small>▤ Tarif de consultation</small><span class="mono">' + ML.esc(doctor.price) + ' MAD</span></div><div class="info-item"><small>🛡 Assurances acceptées</small><span>' + ML.esc(doctor.insurances || "CNSS") + '</span></div><div class="info-item"><small>☎ Téléphone du cabinet</small><span class="mono">' + ML.esc(doctor.phone) + "</span></div></div>";
+
+  var ratingLine = doctor.rating > 0
+    ? '<p class="stars">★ ' + ML.esc(ML.formatRating(doctor.rating)) + ' <span class="reviews">(' + ML.esc(doctor.reviews) + " avis vérifiés)</span></p>"
+    : '<p class="reviews">Nouveau profil · 0 avis vérifié</p>';
+
+  profile.innerHTML = '<div class="profile-head">' + doctorAvatarHTML(doctor, "profile-photo") + "<div><h2>" + ML.esc(doctor.name) + ' <span class="tag">✔ Vérifié CNOM</span></h2><p class="spec">' + ML.esc(doctor.specialty) + "</p>" + ratingLine + '<p class="addr">⌖ ' + ML.esc(doctor.address) + "</p></div></div>" + '<p class="profile-description">' + ML.esc(doctor.description) + "</p>" + '<div class="info-row"><div class="info-item"><small>▤ Tarif de consultation</small><span class="mono">' + ML.esc(doctor.price) + ' MAD</span></div><div class="info-item"><small>🛡 Assurances acceptées</small><span>' + ML.esc(doctor.insurances || "CNSS") + '</span></div><div class="info-item"><small>☎ Téléphone du cabinet</small><span class="mono">' + ML.esc(doctor.phone) + "</span></div></div>";
 
   if (detailsEl) {
     detailsEl.innerHTML = '<div class="detail-heading"><div><span class="eyebrow">Profil professionnel</span><h2>Parcours, diplômes et expertise</h2></div><span class="demo-note">Informations de démonstration à confirmer</span></div>' +
-      '<div class="profile-facts"><div class="profile-fact"><small>Expérience</small><strong>' + ML.esc(doctor.experience) + '</strong></div><div class="profile-fact"><small>Langues parlées</small><strong>' + escList(doctor.languages) + '</strong></div><div class="profile-fact"><small>Consultation</small><strong>' + escList(doctor.consultationModes) + '</strong></div><div class="profile-fact"><small>Horaires indicatifs</small><strong>' + ML.esc(doctor.clinicHours) + '</strong></div></div>' +
+      '<div class="profile-facts"><div class="profile-fact"><small>Expérience</small><strong>' + ML.esc(doctor.experience) + '</strong></div><div class="profile-fact"><small>Langues parlées</small><strong>' + escList(doctor.languages) + '</strong></div><div class="profile-fact"><small>Consultation</small><strong>' + escList(supportedModes) + '</strong></div><div class="profile-fact"><small>Horaires indicatifs</small><strong>' + ML.esc(doctor.clinicHours) + '</strong></div></div>' +
       '<div class="detail-columns"><div><h3>Études et diplômes</h3><ul class="credential-list">' + credentialList(doctor.education) + '</ul></div><div><h3>Certificats et formations</h3><ul class="credential-list">' + credentialList(doctor.certificates) + '</ul></div></div>' +
       '<div class="services-block"><h3>Domaines de prise en charge</h3><div class="service-tags">' + serviceTags(doctor.services) + '</div></div>';
   }
@@ -56,74 +115,191 @@ document.addEventListener("DOMContentLoaded", function () {
     }).join("") : '<div class="empty-state">Aucun avis pour le moment.</div>';
   }
 
-  document.querySelectorAll(".type-option").forEach(function (option) {
-    option.addEventListener("click", function () {
-      document.querySelectorAll(".type-option").forEach(function (item) { item.classList.remove("selected"); item.setAttribute("aria-pressed", "false"); });
-      option.classList.add("selected"); option.setAttribute("aria-pressed", "true"); consultType = option.dataset.type || "Cabinet";
-    });
-  });
-
-  function availableSlots() { return getDoctorSlots(doctor, dateInput.value); }
-  function bookedTimes() { return getAppointments().filter(function (appointment) { return Number(appointment.doctorId) === Number(doctor.id) && appointment.date === dateInput.value && appointment.status !== "Annulé"; }).map(function (appointment) { return appointment.time; }); }
-  function addDaysISO(iso, days) { var date = new Date(iso + "T00:00:00"); date.setDate(date.getDate() + days); return date.getFullYear() + "-" + String(date.getMonth() + 1).padStart(2, "0") + "-" + String(date.getDate()).padStart(2, "0"); }
   function findSoonestSlot() {
     var start = ML.todayISO();
     for (var day = 0; day <= 60; day++) {
-      var date = addDaysISO(start, day);
-      var booked = getAppointments().filter(function (appointment) { return Number(appointment.doctorId) === Number(doctor.id) && appointment.date === date && appointment.status !== "Annulé"; }).map(function (appointment) { return appointment.time; });
-      var slot = getDoctorSlots(doctor, date).find(function (time) { return booked.indexOf(time) === -1; });
-      if (slot) return { date: date, time: slot };
+      var date = ML.addDaysISO(start, day);
+      var available = getAvailableSlots(doctor, date);
+      if (available.length) return { date: date, time: available[0] };
     }
     return null;
   }
-  function render() {
-    selected = ""; btn.disabled = true;
-    var booked = bookedTimes(); var slots = availableSlots();
-    if (availabilityStatus) availabilityStatus.textContent = booked.length ? booked.length + " créneau" + (booked.length > 1 ? "x" : "") + " déjà validé" + (booked.length > 1 ? "s" : "") + " pour cette date. Ils ne peuvent pas être repris." : "Aucun rendez-vous déjà validé pour cette date.";
-    slotsEl.innerHTML = slots.length ? slots.map(function (time) { var disabled = booked.indexOf(time) !== -1; return '<button type="button" class="slot" data-time="' + ML.esc(time) + '"' + (disabled ? " disabled aria-label=\"Créneau déjà réservé\"" : "") + ">" + ML.esc(time) + "</button>"; }).join("") : '<div class="empty-state">Aucun créneau pour ce jour.</div>';
-    slotsEl.querySelectorAll(".slot:not(:disabled)").forEach(function (slot) { slot.addEventListener("click", function () { slotsEl.querySelectorAll(".slot").forEach(function (item) { item.classList.remove("selected"); }); slot.classList.add("selected"); selected = slot.dataset.time; btn.disabled = false; }); });
+
+  function selectSlotButton(time) {
+    var found = false;
+    slotsEl.querySelectorAll(".slot:not(:disabled)").forEach(function (slot) {
+      var match = slot.dataset.time === time;
+      slot.classList.toggle("selected", match);
+      slot.setAttribute("aria-pressed", match ? "true" : "false");
+      if (match) found = true;
+    });
+    if (found) {
+      selected = time;
+      btn.disabled = false;
+    }
+    return found;
   }
+
+  function render(targetTime) {
+    selected = "";
+    btn.disabled = true;
+    setFeedback("");
+    var chosenDate = dateInput.value;
+    if (!ML.isValidDateISO(chosenDate) || chosenDate < ML.todayISO()) {
+      if (availabilityStatus) availabilityStatus.textContent = "Choisissez une date d’aujourd’hui ou ultérieure pour voir les créneaux disponibles.";
+      slotsEl.innerHTML = '<div class="empty-state" style="grid-column:1/-1">Date invalide ou dépassée.</div>';
+      return;
+    }
+    var booked = getBookedTimes(doctor.id, chosenDate);
+    var slots = getDoctorSlots(doctor, chosenDate);
+    var pastCount = 0;
+    if (!slots.length) {
+      if (availabilityStatus) availabilityStatus.textContent = "Aucun créneau configuré pour cette date. Vous pouvez rejoindre la liste d’attente.";
+      slotsEl.innerHTML = '<div class="empty-state" style="grid-column:1/-1">Aucun créneau pour ce jour.</div>';
+      return;
+    }
+    slotsEl.innerHTML = slots.map(function (time) {
+      var isBooked = booked.indexOf(time) !== -1;
+      var isPast = ML.isPastSlot(chosenDate, time);
+      if (!isBooked && isPast) pastCount += 1;
+      var disabled = isBooked || isPast;
+      var label = isBooked ? "Créneau déjà réservé" : (isPast ? "Créneau passé" : "Sélectionner " + time);
+      return '<button type="button" class="slot" data-time="' + ML.esc(time) + '" aria-pressed="false"' + (disabled ? ' disabled aria-label="' + label + '" title="' + label + '"' : ' aria-label="' + label + '"') + ">" + ML.esc(time) + "</button>";
+    }).join("");
+    if (availabilityStatus) {
+      var notes = [];
+      if (booked.length) notes.push(booked.length + " créneau" + (booked.length > 1 ? "x" : "") + " déjà réservé" + (booked.length > 1 ? "s" : ""));
+      if (pastCount) notes.push(pastCount + " créneau" + (pastCount > 1 ? "x" : "") + " dépassé" + (pastCount > 1 ? "s" : ""));
+      availabilityStatus.textContent = notes.length ? notes.join(" · ") + " pour cette date." : "Tous les créneaux affichés sont disponibles pour cette date.";
+    }
+    slotsEl.querySelectorAll(".slot:not(:disabled)").forEach(function (slot) {
+      slot.addEventListener("click", function () {
+        setFeedback("");
+        selectSlotButton(slot.dataset.time);
+      });
+    });
+    if (targetTime) {
+      selectSlotButton(targetTime);
+    }
+  }
+
   function requirePatient() {
     var user = ML.getCurrentUser();
     if (user && user.role === "patient") return user;
-    if (!user) { location.href = ML.loginUrlWithNext(); return null; }
-    alert("La réservation est réservée aux comptes patient.");
+    if (!user) {
+      location.href = ML.loginUrlWithNext();
+      return null;
+    }
+    setFeedback(
+      'La réservation et la liste d’attente sont réservées aux comptes patient. <a href="doctor/dashboard.html" style="color:var(--primary);font-weight:600;text-decoration:underline">Retour à l’espace médecin</a>',
+      true
+    );
     return null;
   }
 
-  dateInput.addEventListener("change", render);
-  if (soonestBtn) soonestBtn.addEventListener("click", function () {
-    var soonest = findSoonestSlot();
-    if (!soonest) { if (soonestStatus) soonestStatus.textContent = "Aucun créneau libre trouvé dans les 60 prochains jours."; return; }
-    dateInput.value = soonest.date;
-    render();
-    slotsEl.querySelectorAll(".slot").forEach(function (slot) { if (slot.dataset.time === soonest.time) slot.click(); });
-    if (soonestStatus) soonestStatus.textContent = "Premier créneau sélectionné : " + soonest.date + " à " + soonest.time + ".";
+  dateInput.addEventListener("change", function () {
+    if (soonestStatus) soonestStatus.textContent = "";
+    render("");
   });
+
+  if (soonestBtn) {
+    soonestBtn.addEventListener("click", function () {
+      setFeedback("");
+      var soonest = findSoonestSlot();
+      if (!soonest) {
+        if (soonestStatus) soonestStatus.textContent = "Aucun créneau libre trouvé dans les 60 prochains jours.";
+        return;
+      }
+      dateInput.value = soonest.date;
+      render(soonest.time);
+      if (soonestStatus) soonestStatus.textContent = "Premier créneau sélectionné : " + ML.formatDateFR(soonest.date) + " à " + soonest.time + ".";
+    });
+  }
+
   btn.addEventListener("click", function () {
+    setFeedback("");
     var user = requirePatient();
     if (!user || !selected) return;
-    if (!dateInput.value || dateInput.value < ML.todayISO()) { alert("Veuillez choisir une date valide."); return; }
-    if (bookedTimes().indexOf(selected) !== -1) { alert("Ce créneau vient d'être réservé. Veuillez en choisir un autre."); render(); return; }
+    if (!ML.isValidDateISO(dateInput.value) || dateInput.value < ML.todayISO()) {
+      setFeedback("Veuillez choisir une date valide, aujourd’hui ou plus tard.");
+      render("");
+      return;
+    }
+    if (ML.isPastSlot(dateInput.value, selected)) {
+      setFeedback("Cet horaire est déjà passé. Veuillez sélectionner un autre créneau.");
+      render("");
+      return;
+    }
+    if (getBookedTimes(doctor.id, dateInput.value).indexOf(selected) !== -1) {
+      setFeedback("Ce créneau vient d'être réservé. Veuillez en choisir un autre.");
+      render("");
+      return;
+    }
     var appointments = getAppointments();
-    appointments.push({ id: Date.now(), doctorId: doctor.id, doctorName: doctor.name, specialty: doctor.specialty, price: doctor.price, type: consultType, reason: reasonInput ? reasonInput.value.trim() : "", patientName: user.name, patientEmail: ML.normalizeEmail(user.email), phone: user.phone, date: dateInput.value, time: selected, status: "Confirmé", createdAt: new Date().toISOString() });
-    if (!saveAppointments(appointments)) { alert("Impossible d'enregistrer la réservation dans ce navigateur."); return; }
-    alert("Votre consultation a été réservée avec succès !");
+    var appointmentId = Date.now();
+    while (appointments.some(function (a) { return String(a.id) === String(appointmentId); })) appointmentId += 1;
+    appointments.push({
+      id: appointmentId,
+      doctorId: doctor.id,
+      doctorName: doctor.name,
+      specialty: doctor.specialty,
+      price: doctor.price,
+      type: consultType,
+      reason: reasonInput ? reasonInput.value.trim() : "",
+      patientName: user.name,
+      patientEmail: ML.normalizeEmail(user.email),
+      phone: user.phone,
+      date: dateInput.value,
+      time: selected,
+      status: "Confirmé",
+      createdAt: new Date().toISOString()
+    });
+    if (!saveAppointments(appointments)) {
+      setFeedback("Impossible d'enregistrer la réservation dans ce navigateur.");
+      return;
+    }
+    ML.setFlash({
+      type: "booking",
+      doctorName: doctor.name,
+      specialty: doctor.specialty,
+      date: dateInput.value,
+      time: selected
+    });
     location.href = "patient/appointments.html";
   });
 
-  if (waitBtn) waitBtn.addEventListener("click", function () {
-    var user = requirePatient();
-    if (!user) return;
-    if (!dateInput.value || dateInput.value < ML.todayISO()) { alert("Veuillez choisir une date valide."); return; }
-    var list = ML.parseJSON("medilink_waitlist", []); if (!Array.isArray(list)) list = [];
-    var email = ML.normalizeEmail(user.email);
-    var duplicate = list.some(function (item) { return Number(item.doctorId) === Number(doctor.id) && item.date === dateInput.value && ML.normalizeEmail(item.patientEmail) === email; });
-    if (duplicate) { alert("Vous êtes déjà inscrit sur cette liste d'attente pour cette date."); return; }
-    list.push({ id: Date.now(), doctorId: doctor.id, date: dateInput.value, patient: user.name, patientEmail: email });
-    if (!ML.saveJSON("medilink_waitlist", list)) { alert("Impossible d'enregistrer la liste d'attente."); return; }
-    alert("Vous avez rejoint la liste d'attente pour un créneau plus tôt (simulation).");
-    location.href = "patient/waiting-list.html";
-  });
-  render();
+  if (waitBtn) {
+    waitBtn.addEventListener("click", function () {
+      setFeedback("");
+      var user = requirePatient();
+      if (!user) return;
+      if (!ML.isValidDateISO(dateInput.value) || dateInput.value < ML.todayISO()) {
+        setFeedback("Veuillez choisir une date valide avant de rejoindre la liste d’attente.");
+        return;
+      }
+      var list = ML.parseJSON("medilink_waitlist", []);
+      if (!Array.isArray(list)) list = [];
+      var email = ML.normalizeEmail(user.email);
+      var duplicate = list.some(function (item) {
+        return Number(item.doctorId) === Number(doctor.id) && item.date === dateInput.value && ML.normalizeEmail(item.patientEmail) === email;
+      });
+      if (duplicate) {
+        setFeedback("Vous êtes déjà inscrit sur cette liste d'attente pour cette date.");
+        return;
+      }
+      list.push({ id: Date.now(), doctorId: doctor.id, date: dateInput.value, patient: user.name, patientEmail: email });
+      if (!ML.saveJSON("medilink_waitlist", list)) {
+        setFeedback("Impossible d'enregistrer la liste d'attente.");
+        return;
+      }
+      ML.setFlash({
+        type: "waitlist",
+        doctorName: doctor.name,
+        date: dateInput.value
+      });
+      location.href = "patient/waiting-list.html";
+    });
+  }
+
+  render(preselectedTime);
 });

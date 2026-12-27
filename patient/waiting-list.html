@@ -18,7 +18,7 @@
     <a class="side-link" href="dashboard.html"><span class="side-icon">▦</span>Prochaines visites</a>
     <a class="side-link" href="appointments.html"><span class="side-icon">◷</span>Historique &amp; annulées</a>
     <a class="side-link active" href="waiting-list.html"><span class="side-icon">⌛</span>Liste d'attente<span class="side-badge" id="side-wait-count" hidden>0</span></a>
-    <a class="side-link" href="appointments.html"><span class="side-icon">🔔</span>Notifications</a>
+    <a class="side-link" href="notifications.html"><span class="side-icon">🔔</span>Notifications<span class="side-badge blue" id="side-notif-count" hidden>0</span></a>
     <a class="side-link" href="../doctors.html"><span class="side-icon">⌕</span>Trouver un médecin</a>
     <div class="side-user">
       <span class="side-avatar" id="side-avatar">—</span>
@@ -28,7 +28,7 @@
   </aside>
   <div class="app-main">
     <header class="app-topbar">
-      <h1><button type="button" class="btn btn-outline btn-small mobile-bar" data-menu-toggle aria-label="Ouvrir le menu">☰</button> Liste d'attente</h1>
+      <h1><button type="button" class="btn btn-outline btn-small mobile-bar" data-menu-toggle aria-label="Ouvrir le menu" aria-expanded="false" aria-controls="sidebar">☰</button> Liste d'attente</h1>
       <div class="topbar-actions"><a class="btn btn-primary btn-small" href="../doctors.html">+ Nouvelle réservation</a></div>
     </header>
     <main class="app-content">
@@ -39,6 +39,7 @@
           <div class="field"><label for="wait-date">Date souhaitée</label><input type="date" id="wait-date" required></div>
           <div class="field full"><button class="btn btn-primary" type="submit">Rejoindre la liste d'attente →</button></div>
         </form>
+        <div id="wait-error" class="form-error" role="alert" hidden></div>
         <div id="wait-result" style="margin-top:18px"></div>
         <div id="my-waitlist" style="margin-top:10px"></div>
       </div>

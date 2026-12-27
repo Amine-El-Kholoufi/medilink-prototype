@@ -112,25 +112,54 @@
 
   function basePrefix() {
     var path = location.pathname.replace(/\\/g, "/");
-    return path.indexOf("/patient/") !== -1 || path.indexOf("/doctor/") !== -1 ? "../" : "";
+    return /(^|\/)(patient|doctor)\/[^/]*$/i.test(path) ? "../" : "";
+  }
+
+  function appRelativeUrl() {
+    var path = location.pathname.replace(/\\/g, "/");
+    var search = location.search || "";
+    var match = path.match(/((?:patient|doctor)\/[^/]+|[^/]+)$/i);
+    var rel = match ? match[1] : "index.html";
+    return rel + search;
   }
 
   function safeNext(value) {
     var raw = String(value || "").trim();
-    if (!raw || raw.indexOf("://") !== -1 || raw.indexOf("//") === 0) return "";
+    if (!raw || /[\x00-\x1f\x7f\\]/.test(raw)) return "";
+    if (raw.indexOf("://") !== -1 || raw.indexOf("//") === 0) return "";
+    if (/^(javascript|data|vbscript):/i.test(raw)) return "";
     if (raw.indexOf("/manus-") === 0 || raw.indexOf("/api/") === 0) return "";
-    return raw.charAt(0) === "/" ? raw : "/" + raw;
+    var pathOnly = raw.split(/[?#]/)[0];
+    if (/(^|\/)\.\.(\/|$)/.test(pathOnly)) return "";
+    if (pathOnly.indexOf(":") !== -1) return "";
+    return raw;
   }
 
-  function loginUrlWithNext() {
-    var next = location.pathname + location.search;
-    return basePrefix() + "login.html?next=" + encodeURIComponent(next);
+  function isNextAllowedForRole(next, role) {
+    if (!next) return false;
+    var pathOnly = next.split(/[?#]/)[0].replace(/^\/+/, "").toLowerCase();
+    var isDoctorArea = /(^|\/)doctor\//.test(pathOnly);
+    var isPatientArea = /(^|\/)patient\//.test(pathOnly);
+    if (role === "patient" && isDoctorArea) return false;
+    if (role === "doctor" && isPatientArea) return false;
+    return true;
+  }
+
+  function loginUrlWithNext(reason) {
+    var next = appRelativeUrl();
+    var url = basePrefix() + "login.html?next=" + encodeURIComponent(next);
+    if (reason) url += "&reason=" + encodeURIComponent(reason);
+    return url;
   }
 
   function requireRole(role) {
     var user = getCurrentUser();
-    if (!user || user.role !== role) {
+    if (!user) {
       location.href = loginUrlWithNext();
+      return null;
+    }
+    if (user.role !== role) {
+      location.href = loginUrlWithNext("role");
       return null;
     }
     return user;
@@ -154,11 +183,63 @@
     return date.toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short", year: "numeric" });
   }
 
-  function todayISO() {
-    var date = new Date();
+  function formatISO(date) {
     var month = String(date.getMonth() + 1).padStart(2, "0");
     var day = String(date.getDate()).padStart(2, "0");
     return date.getFullYear() + "-" + month + "-" + day;
+  }
+
+  function todayISO() {
+    return formatISO(new Date());
+  }
+
+  function addDaysISO(iso, days) {
+    var base = iso ? new Date(iso + "T00:00:00") : new Date();
+    if (isNaN(base.getTime())) base = new Date();
+    base.setDate(base.getDate() + Number(days || 0));
+    return formatISO(base);
+  }
+
+  function isValidDateISO(iso) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(iso || ""))) return false;
+    var parts = String(iso).split("-").map(Number);
+    var date = new Date(parts[0], parts[1] - 1, parts[2]);
+    return !isNaN(date.getTime()) && date.getFullYear() === parts[0] && date.getMonth() === parts[1] - 1 && date.getDate() === parts[2];
+  }
+
+  function isValidTimeHHMM(time) {
+    return /^([01]\d|2[0-3]):[0-5]\d$/.test(String(time || ""));
+  }
+
+  function isPastSlot(dateISO, timeHHMM) {
+    var today = todayISO();
+    if (!isValidDateISO(dateISO)) return true;
+    if (dateISO < today) return true;
+    if (dateISO > today || !isValidTimeHHMM(timeHHMM)) return false;
+    var now = new Date();
+    var parts = String(timeHHMM).split(":").map(Number);
+    var slotMinutes = parts[0] * 60 + parts[1];
+    var nowMinutes = now.getHours() * 60 + now.getMinutes();
+    return slotMinutes <= nowMinutes;
+  }
+
+  function formatRating(rating) {
+    var num = Number(rating);
+    if (!num || num <= 0) return "Nouveau";
+    return String(num.toFixed(1)).replace(/\.0$/, "").replace(".", ",");
+  }
+
+  function setFlash(payload) {
+    if (!payload || typeof payload !== "object") return false;
+    return saveJSON("medilink_flash_notification", Object.assign({ createdAt: new Date().toISOString() }, payload));
+  }
+
+  function consumeFlash() {
+    var flash = parseJSON("medilink_flash_notification", null);
+    if (flash) {
+      try { localStorage.removeItem("medilink_flash_notification"); } catch (e) {}
+    }
+    return flash && typeof flash === "object" ? flash : null;
   }
 
   function showError(element, message) {
@@ -190,10 +271,20 @@
     requireRole: requireRole,
     bindLogout: bindLogout,
     formatDateFR: formatDateFR,
+    formatISO: formatISO,
     todayISO: todayISO,
+    addDaysISO: addDaysISO,
+    isValidDateISO: isValidDateISO,
+    isValidTimeHHMM: isValidTimeHHMM,
+    isPastSlot: isPastSlot,
+    formatRating: formatRating,
+    setFlash: setFlash,
+    consumeFlash: consumeFlash,
     showError: showError,
     clearError: clearError,
     safeNext: safeNext,
+    isNextAllowedForRole: isNextAllowedForRole,
+    appRelativeUrl: appRelativeUrl,
     loginUrlWithNext: loginUrlWithNext,
     basePrefix: basePrefix
   };

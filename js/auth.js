@@ -1,11 +1,19 @@
 /* MediLink — inscription et connexion */
 document.addEventListener("DOMContentLoaded", function () {
+  var params = new URLSearchParams(location.search);
   var roleSelect = document.getElementById("role");
   var specialtyWrap = document.getElementById("specialty-wrap");
   var addressWrap = document.getElementById("address-wrap");
   var specialtyInput = document.getElementById("specialty");
   var addressInput = document.getElementById("address");
-  var authNext = ML.safeNext(new URLSearchParams(location.search).get("next"));
+  var authNext = ML.safeNext(params.get("next"));
+  var reason = params.get("reason");
+  var sessionNotice = document.getElementById("auth-session-notice");
+  var roleOptions = Array.from(document.querySelectorAll(".role-option"));
+
+  function dashboardForRole(role) {
+    return role === "doctor" ? "doctor/dashboard.html" : "patient/dashboard.html";
+  }
 
   function refreshRoleFields() {
     if (!roleSelect) return;
@@ -14,6 +22,12 @@ document.addEventListener("DOMContentLoaded", function () {
     if (addressWrap) addressWrap.style.display = isDoctor ? "flex" : "none";
     if (specialtyInput) specialtyInput.required = isDoctor;
     if (addressInput) addressInput.required = isDoctor;
+    roleOptions.forEach(function (item) {
+      var active = (item.dataset.role || "patient") === roleSelect.value;
+      item.classList.toggle("selected", active);
+      item.setAttribute("aria-checked", active ? "true" : "false");
+      item.setAttribute("tabindex", active ? "0" : "-1");
+    });
   }
 
   function updateAuthLinks() {
@@ -25,39 +39,88 @@ document.addEventListener("DOMContentLoaded", function () {
   }
 
   function redirectAfterAuth(user) {
-    if (user && user.role === "patient" && authNext) {
+    if (!user) {
+      location.href = "index.html";
+      return;
+    }
+    if (authNext && ML.isNextAllowedForRole(authNext, user.role)) {
       location.href = authNext;
       return;
     }
-    location.href = user && user.role === "doctor" ? "doctor/dashboard.html" : "patient/dashboard.html";
+    location.href = dashboardForRole(user.role);
+  }
+
+  var existingUser = ML.getCurrentUser();
+  if (sessionNotice && (existingUser || reason === "role")) {
+    var html = "";
+    if (reason === "role" && existingUser) {
+      var expected = existingUser.role === "doctor" ? "patient" : "médecin";
+      var ownLabel = existingUser.role === "doctor" ? "Aller à l'espace médecin" : "Aller à l'espace patient";
+      html =
+        "<p><strong>Accès restreint :</strong> vous êtes connecté comme " +
+        ML.esc(existingUser.role === "doctor" ? "médecin" : "patient") +
+        ", mais cette page est réservée aux comptes " + expected + ".</p>" +
+        '<div class="auth-session-actions"><a class="btn btn-primary btn-small" href="' + dashboardForRole(existingUser.role) + '">' + ownLabel + '</a>' +
+        '<button type="button" class="btn btn-outline btn-small" data-logout>Se déconnecter</button></div>';
+    } else if (reason === "role") {
+      html = "<p><strong>Accès restreint :</strong> connectez-vous avec le type de compte correspondant à cet espace.</p>";
+    } else if (existingUser) {
+      var dashLabel = existingUser.role === "doctor" ? "Ouvrir l'espace médecin" : "Ouvrir l'espace patient";
+      html =
+        "<p>Vous êtes déjà connecté en tant que <strong>" + ML.esc(existingUser.name) + "</strong>.</p>" +
+        '<div class="auth-session-actions"><a class="btn btn-primary btn-small" href="' + dashboardForRole(existingUser.role) + '">' + dashLabel + '</a>' +
+        '<button type="button" class="btn btn-outline btn-small" data-logout>Se déconnecter</button></div>';
+    }
+    sessionNotice.innerHTML = html;
+    sessionNotice.hidden = false;
+    ML.bindLogout(sessionNotice);
   }
 
   if (roleSelect) {
+    var roleParam = (params.get("role") || "").toLowerCase();
+    if (roleParam === "doctor" || roleParam === "patient") {
+      roleSelect.value = roleParam;
+    }
     roleSelect.addEventListener("change", refreshRoleFields);
     refreshRoleFields();
   }
 
-  document.querySelectorAll(".role-option").forEach(function (option) {
+  roleOptions.forEach(function (option, index) {
     option.addEventListener("click", function () {
-      document.querySelectorAll(".role-option").forEach(function (item) {
-        item.classList.remove("selected");
-        item.setAttribute("aria-pressed", "false");
-      });
-      option.classList.add("selected");
-      option.setAttribute("aria-pressed", "true");
       if (roleSelect) {
         roleSelect.value = option.dataset.role || "patient";
         roleSelect.dispatchEvent(new Event("change"));
+      }
+    });
+    option.addEventListener("keydown", function (event) {
+      if (event.key === "ArrowRight" || event.key === "ArrowLeft") {
+        event.preventDefault();
+        var nextIdx = (index + (event.key === "ArrowRight" ? 1 : roleOptions.length - 1)) % roleOptions.length;
+        roleOptions[nextIdx].click();
+        roleOptions[nextIdx].focus();
       }
     });
   });
 
   var submitBtn = document.getElementById("register-submit");
   if (submitBtn && roleSelect) {
-    roleSelect.addEventListener("change", function () {
+    function syncSubmitLabel() {
       submitBtn.textContent = roleSelect.value === "doctor" ? "Créer mon compte médecin" : "Créer mon compte patient";
+    }
+    roleSelect.addEventListener("change", syncSubmitLabel);
+    syncSubmitLabel();
+  }
+
+  var forgotBtn = document.getElementById("forgot-password-btn");
+  var loginInfo = document.getElementById("login-info");
+  if (forgotBtn && loginInfo) {
+    forgotBtn.addEventListener("click", function () {
+      loginInfo.hidden = false;
+      loginInfo.innerHTML =
+        'Ce prototype fonctionne uniquement dans votre navigateur sans envoi d’email. Utilisez le mot de passe défini à l’inscription ou <a href="' +
+        ML.esc(authNext ? "register.html?next=" + encodeURIComponent(authNext) : "register.html") +
+        '" style="color:var(--primary);font-weight:600;text-decoration:underline">créez un nouveau compte</a>.';
     });
-    submitBtn.textContent = roleSelect.value === "doctor" ? "Créer mon compte médecin" : "Créer mon compte patient";
   }
 
   var registerForm = document.getElementById("register-form");
@@ -84,19 +147,27 @@ document.addEventListener("DOMContentLoaded", function () {
       if (ML.findUserByEmail(email)) { ML.showError(registerError, "Un compte existe déjà avec cet email. Connectez-vous."); return; }
 
       var user = { name: name, email: email, phone: phone, passwordHash: ML.hashPassword(password), role: role, createdAt: new Date().toISOString() };
+      var previousDoctors = null;
       if (role === "doctor") {
         var doctors = ML.parseJSON("medilink_doctors", []);
         if (!Array.isArray(doctors)) doctors = [];
+        previousDoctors = doctors.slice();
         var doctorId = Date.now();
         while (doctors.some(function (doctor) { return Number(doctor.id) === doctorId; })) doctorId += 1;
         user.doctorId = doctorId;
-        var cityPart = (address.split(",").pop() || "").trim();
-        doctors.push({ id: doctorId, name: name, specialty: specialty, city: cityPart || "Maroc", address: address, phone: phone, rating: 0, reviews: 0, price: 200, emoji: "🩺", photo: "", tag: "En cabinet", insurances: "CNSS", description: "Médecin récemment inscrit sur MediLink.", slots: [] });
+        var addressParts = address.split(",").map(function (part) { return part.trim(); }).filter(Boolean);
+        var cityPart = addressParts.length ? addressParts[addressParts.length - 1] : "Maroc";
+        doctors.push({ id: doctorId, name: name, specialty: specialty, city: cityPart, address: address, phone: phone, rating: 0, reviews: 0, price: 200, emoji: "🩺", photo: "", tag: "En cabinet", insurances: "CNSS", description: "Médecin récemment inscrit sur MediLink.", slots: [] });
         if (!ML.saveJSON("medilink_doctors", doctors)) { ML.showError(registerError, "Impossible d'enregistrer le profil médecin dans ce navigateur."); return; }
       }
       var users = ML.getUsers();
       users.push(user);
-      if (!ML.saveUsers(users) || !ML.setSession(email)) { ML.showError(registerError, "Impossible d'enregistrer le compte dans ce navigateur."); return; }
+      if (!ML.saveUsers(users)) {
+        if (previousDoctors !== null) ML.saveJSON("medilink_doctors", previousDoctors);
+        ML.showError(registerError, "Impossible d'enregistrer le compte dans ce navigateur.");
+        return;
+      }
+      if (!ML.setSession(email)) { ML.showError(registerError, "Impossible d'ouvrir la session dans ce navigateur."); return; }
       redirectAfterAuth(user);
     });
   }

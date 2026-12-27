@@ -20,15 +20,16 @@
   <section class="auth-card" aria-label="Inscription">
     <h1>Bienvenue sur MediLink</h1>
     <p class="auth-sub">Accédez à votre espace Patient ou Médecin partout au Maroc</p>
-    <div class="auth-tabs" role="tablist">
+    <nav class="auth-tabs" aria-label="Authentification">
       <a href="login.html">Connexion</a>
       <a href="register.html" class="active" aria-current="page">Créer un compte</a>
-    </div>
+    </nav>
+    <div id="auth-session-notice" class="auth-session-notice" role="status" hidden></div>
     <div class="field" style="margin-bottom:16px">
       <label id="role-label">Type de compte</label>
       <div class="role-picker" role="radiogroup" aria-labelledby="role-label">
-        <button type="button" class="role-option selected" data-role="patient" aria-pressed="true">👤 Patient</button>
-        <button type="button" class="role-option" data-role="doctor" aria-pressed="false">🩺 Médecin</button>
+        <button type="button" class="role-option selected" role="radio" data-role="patient" aria-checked="true" tabindex="0">👤 Patient</button>
+        <button type="button" class="role-option" role="radio" data-role="doctor" aria-checked="false" tabindex="-1">🩺 Médecin</button>
       </div>
       <select id="role" class="sr-only" aria-hidden="true" tabindex="-1"><option value="patient">Patient</option><option value="doctor">Médecin</option></select>
     </div>

@@ -1,4 +1,4 @@
-/* MediLink — recherche de médecins (design Stitch : filtres + tri) */
+/* MediLink — recherche de médecins (filtres + tri) */
 document.addEventListener("DOMContentLoaded", function () {
   var params = new URLSearchParams(location.search);
   var nameInput = document.getElementById("search-name");
@@ -14,23 +14,30 @@ document.addEventListener("DOMContentLoaded", function () {
   var out = document.getElementById("doctor-results");
   if (!nameInput || !cityInput || !specSelect || !out) return;
 
-  function normalizeText(s) { return String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, ""); }
-  function addDaysISO(days) { var d = new Date(); d.setDate(d.getDate() + days); return ML.todayISO().replace(/^\d{4}-\d{2}-\d{2}$/, function(){ return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }); }
-  function hasAvailability(d, mode) {
+  function normalizeText(s) {
+    return String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  }
+
+  function hasAvailability(doctor, mode) {
     if (mode === "any") return true;
-    var until = mode === "today" ? ML.todayISO() : addDaysISO(7);
-    var custom = ML.parseJSON("medilink_custom_slots", []);
-    var customDates = (Array.isArray(custom) ? custom : []).filter(function(s){ return Number(s.doctorId) === Number(d.id) && s.date >= ML.todayISO() && s.date <= until; });
-    if (customDates.length) return true;
-    return Array.isArray(d.slots) && d.slots.length > 0;
+    var days = mode === "today" ? 1 : 7;
+    var today = ML.todayISO();
+    for (var offset = 0; offset < days; offset++) {
+      var date = ML.addDaysISO(today, offset);
+      if (getAvailableSlots(doctor, date).length > 0) return true;
+    }
+    return false;
   }
 
   nameInput.value = params.get("search") || "";
   cityInput.value = params.get("city") || "";
   var specialtyParam = params.get("specialty");
   if (specialtyParam) {
-    var hasOption = Array.from(specSelect.options).some(function (o) { return o.value === specialtyParam; });
-    if (hasOption) specSelect.value = specialtyParam;
+    var targetSpec = normalizeText(specialtyParam);
+    var matchedOption = Array.from(specSelect.options).find(function (o) {
+      return o.value && normalizeText(o.value) === targetSpec;
+    });
+    if (matchedOption) specSelect.value = matchedOption.value;
   }
 
   function render() {
@@ -43,36 +50,55 @@ document.addEventListener("DOMContentLoaded", function () {
     var sort = sortSelect ? sortSelect.value : "rating";
     if (feeValue) feeValue.textContent = maxFee + " MAD";
     var list = getDoctors().filter(function (d) {
-      var matchesText = normalizeText(d.name).indexOf(q) !== -1 || normalizeText(d.specialty).indexOf(q) !== -1 || normalizeText(d.address).indexOf(q) !== -1;
-      var matchesCity = normalizeText(d.city).indexOf(c) !== -1;
+      var matchesText =
+        !q ||
+        normalizeText(d.name).indexOf(q) !== -1 ||
+        normalizeText(d.specialty).indexOf(q) !== -1 ||
+        normalizeText(d.address).indexOf(q) !== -1 ||
+        normalizeText(d.city).indexOf(q) !== -1;
+      var matchesCity = !c || normalizeText(d.city).indexOf(c) !== -1 || normalizeText(d.address).indexOf(c) !== -1;
       var matchesSpec = !s || d.specialty === s;
-      var matchesRating = !d.rating || d.rating >= minRating;
-      var matchesFee = !d.price || d.price <= maxFee;
+      var matchesRating = (Number(d.rating) || 0) >= minRating;
+      var matchesFee = (Number(d.price) || 0) <= maxFee;
       return matchesText && matchesCity && matchesSpec && matchesRating && matchesFee && hasAvailability(d, avail);
     });
     list.sort(function (a, b) {
-      if (sort === "price-asc") return a.price - b.price;
-      if (sort === "price-desc") return b.price - a.price;
-      if (sort === "reviews") return b.reviews - a.reviews;
-      if (sort === "name") return a.name.localeCompare(b.name);
-      return (b.rating || 0) - (a.rating || 0) || b.reviews - a.reviews;
+      if (sort === "price-asc") return (Number(a.price) || 0) - (Number(b.price) || 0);
+      if (sort === "price-desc") return (Number(b.price) || 0) - (Number(a.price) || 0);
+      if (sort === "reviews") return (Number(b.reviews) || 0) - (Number(a.reviews) || 0);
+      if (sort === "name") return String(a.name || "").localeCompare(String(b.name || ""), "fr");
+      return (Number(b.rating) || 0) - (Number(a.rating) || 0) || (Number(b.reviews) || 0) - (Number(a.reviews) || 0);
     });
-    if (countEl) countEl.innerHTML = list.length ? "<strong>" + list.length + "</strong> médecin" + (list.length > 1 ? "s" : "") + " vérifié" + (list.length > 1 ? "s" : "") : "Aucun médecin trouvé";
+    if (countEl) {
+      countEl.innerHTML = list.length
+        ? "<strong>" + list.length + "</strong> médecin" + (list.length > 1 ? "s" : "") + " vérifié" + (list.length > 1 ? "s" : "")
+        : "Aucun médecin trouvé";
+    }
     out.innerHTML = list.length ? list.map(function (d) {
-      return '<article class="doctor-card"><div class="doctor-top">'+doctorAvatarHTML(d)+"<div><h3>"+ML.esc(d.name)+' <span class="verified" title="Médecin vérifié">✔</span></h3><p class="doctor-specialty">'+ML.esc(d.specialty)+"</p><p>"+ML.esc(d.address)+'</p></div></div><p class="doctor-desc">'+ML.esc(d.description)+'</p><p class="doctor-quick-info"><span>◷ '+ML.esc(d.experience||"Profil à compléter")+'</span><span>◉ '+ML.esc((d.consultationModes||["Cabinet"]).join(" · "))+'</span></p><div class="doctor-meta"><span class="stars">★ '+ML.esc(d.rating)+' <span class="reviews">('+ML.esc(d.reviews)+' avis)</span></span>'+(d.tag?'<span class="tag">'+ML.esc(d.tag)+"</span>":"")+'</div><div class="mini-slots">'+doctorMiniSlots(d,4)+'</div><div class="doctor-foot"><span class="fee"><small>Consultation</small><strong>'+ML.esc(d.price)+' MAD</strong></span><a class="btn btn-primary btn-small" href="doctor.html?id='+ML.esc(d.id)+'">Voir &amp; réserver</a></div></article>';
+      var ratingText = d.rating > 0
+        ? '<span class="stars">★ ' + ML.esc(ML.formatRating(d.rating)) + ' <span class="reviews">(' + ML.esc(d.reviews) + " avis)</span></span>"
+        : '<span class="reviews">Nouveau profil</span>';
+      return '<article class="doctor-card"><div class="doctor-top">' + doctorAvatarHTML(d) + "<div><h3>" + ML.esc(d.name) + ' <span class="verified" title="Médecin vérifié">✔</span></h3><p class="doctor-specialty">' + ML.esc(d.specialty) + "</p><p>" + ML.esc(d.address) + '</p></div></div><p class="doctor-desc">' + ML.esc(d.description) + '</p><p class="doctor-quick-info"><span>◷ ' + ML.esc(d.experience || "Profil à compléter") + '</span><span>◉ ' + ML.esc((d.consultationModes || ["Cabinet"]).join(" · ")) + '</span></p><div class="doctor-meta">' + ratingText + (d.tag ? '<span class="tag">' + ML.esc(d.tag) + "</span>" : "") + '</div><div class="mini-slots">' + doctorMiniSlots(d, 4, true) + '</div><div class="doctor-foot"><span class="fee"><small>Consultation</small><strong>' + ML.esc(d.price) + ' MAD</strong></span><a class="btn btn-primary btn-small" href="doctor.html?id=' + encodeURIComponent(d.id) + '">Voir &amp; réserver</a></div></article>';
     }).join("") : '<div class="panel empty-state">Aucun médecin ne correspond à votre recherche. Essayez d\'élargir vos filtres.</div>';
   }
 
   [nameInput, cityInput].forEach(function (el) { el.addEventListener("input", render); });
   [specSelect, ratingSelect, availSelect, sortSelect].forEach(function (el) { if (el) el.addEventListener("change", render); });
   if (feeInput) feeInput.addEventListener("input", render);
-  if (resetBtn) resetBtn.addEventListener("click", function () {
-    nameInput.value = ""; cityInput.value = ""; specSelect.value = "";
-    if (ratingSelect) ratingSelect.value = "0";
-    if (feeInput) feeInput.value = "400";
-    if (availSelect) availSelect.value = "any";
-    if (sortSelect) sortSelect.value = "rating";
-    render();
-  });
+  if (resetBtn) {
+    resetBtn.addEventListener("click", function () {
+      nameInput.value = "";
+      cityInput.value = "";
+      specSelect.value = "";
+      if (ratingSelect) ratingSelect.value = "0";
+      if (feeInput) feeInput.value = "400";
+      if (availSelect) availSelect.value = "any";
+      if (sortSelect) sortSelect.value = "rating";
+      if (window.history && history.replaceState && location.search) {
+        try { history.replaceState(null, "", location.pathname); } catch (e) {}
+      }
+      render();
+    });
+  }
   render();
 });

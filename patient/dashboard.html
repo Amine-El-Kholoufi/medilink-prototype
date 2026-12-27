@@ -18,7 +18,7 @@
     <a class="side-link active" href="dashboard.html"><span class="side-icon">▦</span>Prochaines visites</a>
     <a class="side-link" href="appointments.html"><span class="side-icon">◷</span>Historique &amp; annulées</a>
     <a class="side-link" href="waiting-list.html"><span class="side-icon">⌛</span>Liste d'attente<span class="side-badge" id="side-wait-count" hidden>0</span></a>
-    <a class="side-link" href="appointments.html"><span class="side-icon">🔔</span>Notifications</a>
+    <a class="side-link" href="notifications.html"><span class="side-icon">🔔</span>Notifications<span class="side-badge blue" id="side-notif-count" hidden>0</span></a>
     <a class="side-link" href="../doctors.html"><span class="side-icon">⌕</span>Trouver un médecin</a>
     <div class="side-user">
       <span class="side-avatar" id="side-avatar">—</span>
@@ -28,7 +28,7 @@
   </aside>
   <div class="app-main">
     <header class="app-topbar">
-      <h1><button type="button" class="btn btn-outline btn-small mobile-bar" data-menu-toggle aria-label="Ouvrir le menu">☰</button> <span id="welcome">Espace patient</span></h1>
+      <h1><button type="button" class="btn btn-outline btn-small mobile-bar" data-menu-toggle aria-label="Ouvrir le menu" aria-expanded="false" aria-controls="sidebar">☰</button> <span id="welcome">Espace patient</span></h1>
       <div class="topbar-actions"><a class="btn btn-primary btn-small" href="../doctors.html">+ Nouvelle réservation</a></div>
     </header>
     <main class="app-content">
@@ -46,6 +46,7 @@
           <a class="btn btn-primary btn-small" href="../doctors.html">+ Trouver un médecin</a>
           <a class="btn btn-outline btn-small" href="appointments.html">Mes rendez-vous →</a>
           <a class="btn btn-outline btn-small" href="waiting-list.html">Liste d'attente</a>
+          <a class="btn btn-outline btn-small" href="notifications.html">Notifications</a>
         </div>
       </div>
     </main>

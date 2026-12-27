@@ -24,7 +24,7 @@
     <div>
       <section class="panel" id="doctor-profile" style="margin-bottom:20px"></section>
       <section class="panel doctor-details-panel" id="doctor-details" style="margin-bottom:20px" aria-label="Parcours et informations professionnelles"></section>
-      <section class="panel">
+      <section class="panel" id="reviews-panel">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
           <h2 style="margin:0">Avis patients vérifiés</h2>
           <span class="tag">100 % de visites vérifiées</span>
@@ -32,7 +32,7 @@
         <div id="doctor-reviews"></div>
       </section>
     </div>
-    <section class="panel booking-card" aria-label="Réserver une consultation">
+    <section class="panel booking-card" id="booking-panel" aria-label="Réserver une consultation">
       <div class="booking-head">
         <div><h2 style="margin:0">Réserver une consultation</h2><p class="booking-sub">Confirmation instantanée · Annulation gratuite</p></div>
         <span class="fee-pill" id="booking-fee">— MAD</span>
@@ -40,8 +40,8 @@
       <hr style="border:0;border-top:1px solid var(--line-soft);margin:18px 0">
       <div class="field"><label>Type de consultation</label>
         <div class="type-picker" role="radiogroup" aria-label="Type de consultation">
-          <button type="button" class="type-option selected" data-type="Cabinet" aria-pressed="true">✚ En cabinet</button>
-          <button type="button" class="type-option" data-type="Vidéo" aria-pressed="false">▣ En vidéo</button>
+          <button type="button" class="type-option selected" role="radio" data-type="Cabinet" aria-checked="true">✚ En cabinet</button>
+          <button type="button" class="type-option" role="radio" data-type="Vidéo" aria-checked="false">▣ En vidéo</button>
         </div>
       </div>
       <div class="field"><label for="booking-date">Date souhaitée</label><input type="date" id="booking-date"></div>
@@ -51,6 +51,7 @@
       <div class="slot-grid" id="slots"></div>
       <p class="booking-availability-status" id="booking-availability-status" aria-live="polite"></p>
       <div class="field" style="margin-bottom:18px"><label for="booking-reason">Motif de la visite (optionnel)</label><input id="booking-reason" placeholder="Ex. : bilan annuel" autocomplete="off"></div>
+      <div class="form-error" id="booking-feedback" role="alert" style="margin:0 0 12px" hidden></div>
       <button type="button" class="btn btn-primary btn-block" id="book-btn" disabled>Confirmer la consultation</button>
       <button type="button" class="btn btn-outline btn-block" id="waitlist-btn" style="margin-top:10px;color:var(--secondary);border-color:#bfe6dd">Rejoindre la liste d'attente pour un créneau plus tôt</button>
       <p class="muted" style="font-size:11px;margin-top:14px">Prototype : les réservations sont enregistrées dans ce navigateur. Un compte patient est nécessaire pour retrouver votre consultation.</p>
